@@ -2,4 +2,4 @@
 .venv/
 data/
 synthese.csv
-
+.vscode
