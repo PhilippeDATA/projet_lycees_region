@@ -81,11 +81,28 @@ print(f"\nCorrélation IPS / taux de mentions : {correlation:.2f}")
 
 # Nuage de points
 
-lycees.plot.scatter(x="ips_voie_gt", y="taux_men_total")
+# lycees.plot.scatter(x="ips_voie_gt", y="taux_men_total")
 
-plt.title("IPS et taux de mentions")
+public = lycees[lycees["secteur"] == "public"]
+prive = lycees[lycees["secteur"] == "privé sous contrat"]
+
+plt.figure(figsize=(8, 6))
+
+plt.scatter(
+    prive["ips_voie_gt"],
+    prive["taux_men_total"],
+    color="blue",
+    label="privé sous contrat",
+)
+
+plt.scatter(
+    public["ips_voie_gt"], public["taux_men_total"], color="red", label="public"
+)
+
 plt.xlabel("IPS")
-plt.ylabel("Taux de mentions")
+plt.ylabel("Taux de mentions (%)")
+plt.title("IPS et taux de mentions")
+plt.legend()
 
 plt.savefig("figures/ips_mentions.png", bbox_inches="tight")
 
