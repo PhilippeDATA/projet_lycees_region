@@ -39,16 +39,18 @@ resultats = resultats[["uai", "secteur", "taux_men_total", "va_men_total"]].copy
 ips = ips[["uai", "ips_voie_gt"]].copy()
 
 # Compter les valeurs manquantes de chaque colonne.
-print("Valeurs manquantes dans le fichier des résultats :")
+print("Valeurs manquantes dans le fichier des résultats : \n")
 print(resultats.isna().sum())
 
-print("\nValeurs manquantes dans le fichier IPS :")
+print("\nValeurs manquantes dans le fichier IPS : \n")
 print(ips.isna().sum())
 
 # Joindre les deux fichiers sur UAI.
 
 nombre_avant = len(resultats)
-lycees = resultats.merge(ips, on="uai")
+
+lycees = resultats.merge(ips[["uai", "ips_voie_gt"]], on="uai")
+
 nombre_apres = len(lycees)
 
 print(f"\nNombre de Lycées avant jointure : {nombre_avant}")
@@ -70,95 +72,112 @@ stats = (
     .round(1)
     .reset_index()
 )
-print("\n", stats.to_string(index=False))
+print("\nRésultats par secteur\n")
+print(stats.to_markdown(index=False))
 
 
 # Calcul de la corrélation entre l'IPS et le taux de mentions
-
 correlation = lycees["ips_voie_gt"].corr(lycees["taux_men_total"])
 
-print(f"\nCorrélation IPS / taux de mentions : {correlation:.2f}")
+print(f"\nCorrélation IPS / taux de mentions : {correlation:.2f}\n")
 
-# Nuage de points
+# Une couleur par secteur, la même dans les deux graphes
+couleurs = {"public": "tab:blue", "privé sous contrat": "tab:orange"}
 
-# lycees.plot.scatter(x="ips_voie_gt", y="taux_men_total")
+# 1. Nuage de points : une couleur par secteur
+for secteur in ["public", "privé sous contrat"]:
+    groupe = lycees[lycees["secteur"] == secteur]
+    plt.scatter(
+        groupe["ips_voie_gt"],
+        groupe["taux_men_total"],
+        label=secteur,
+        color=couleurs[secteur],
+    )
 
-public = lycees[lycees["secteur"] == "public"]
-prive = lycees[lycees["secteur"] == "privé sous contrat"]
-
-plt.figure(figsize=(8, 6))
-
-plt.scatter(
-    prive["ips_voie_gt"],
-    prive["taux_men_total"],
-    color="blue",
-    label="privé sous contrat",
-)
-
-plt.scatter(
-    public["ips_voie_gt"], public["taux_men_total"], color="red", label="public"
-)
-
-plt.xlabel("IPS")
-plt.ylabel("Taux de mentions (%)")
-plt.title("IPS et taux de mentions")
+plt.xlabel("IPS de la voie générale et technologique")
+plt.ylabel("Taux de mentions, en %")
+plt.title("IPS et taux de mentions des lycées")
 plt.legend()
-
-plt.savefig("figures/ips_mentions.png", bbox_inches="tight")
-
+plt.savefig("figures/nuage-ips-mentions.png")
 plt.show()
 
 
-# Graphique en barre
-# Création des tranches d'IPS
-bornes = [0, 110, 125, 140, float("inf")]
-etiquettes = ["moins de 110", "110 à 125", "125 à 140", "plus de 140"]
+# 2. Taux de mentions moyen par tranche d'IPS et par secteur
+bornes = [0, 110, 125, 140, 200]
+noms = ["moins de 110", "110 à 125", "125 à 140", "plus de 140"]
+lycees["tranche"] = pd.cut(lycees["ips_voie_gt"], bins=bornes, labels=noms)
 
-lycees["tranche_ips"] = pd.cut(
-    lycees["ips_voie_gt"], bins=bornes, labels=etiquettes, right=False
-)
 
-# Taux de mentions moyen
-
-moyennes = (
-    lycees.groupby(["tranche_ips", "secteur"], observed=True)["taux_men_total"]
-    .mean()
-    .unstack()
-)
-
-# Effectifs
-effectifs = (
-    lycees.groupby(["tranche_ips", "secteur"], observed=True)["taux_men_total"]
+moyennes = lycees.groupby(["tranche", "secteur"], observed=False)[
+    "taux_men_total"
+].mean()
+tableau = moyennes.unstack()
+print("\nTaux de mentions moyen par tranche d'IPS et par secteur\n")
+print(tableau.round(1).fillna("Néant").to_markdown())
+print("\nEffectifs par tranche d'IPS et par secteur\n")
+print(
+    lycees.groupby(["tranche", "secteur"], observed=False)
     .size()
-    .unstack(fill_value=0)
+    .unstack()
+    .fillna("Néant")
+    .to_markdown(),
 )
 
-# Graphique
-ax = moyennes.plot(kind="bar", figsize=(10, 6), width=0.8)
+tableau.plot(kind="bar", color=[couleurs[s] for s in tableau.columns])
 
-# Ajout des valeurs et des effectifs
-for i, secteur in enumerate(moyennes.columns):
-    for j, tranche in enumerate(moyennes.index):
-        valeur = moyennes.loc[tranche, secteur]
+############################################################
+# Ajouter les effectifs dans le graphique (public)
+############################################################
 
-        if pd.notna(valeur):
-            n = effectifs.loc[tranche, secteur]
+FONTSIZE_EFFECTIFS = 8
+ECART_RECTANGLE_EFFECTIF = 2
+COLOR_EFFECTIFS = "black"
+DECALAGE_EFFECTIFS_PRIVES = 0.25
 
-            ax.text(
-                j + (i - 0.5) * 0.35,
-                valeur + 1,
-                f"{valeur:.1f}\nn={n}",
-                ha="center",
-                fontsize=8,
-            )
 
-plt.title("Taux de mentions par tranche d'IPS")
-plt.xlabel("IPS de la voie générale et technologique")
-plt.ylabel("Taux de mentions moyen (%)")
-plt.legend(title="")
-plt.tight_layout()
+ips_moyens_publics = tableau["public"].tolist()
+effectifs_public = (
+    lycees.groupby(["tranche", "secteur"], observed=False)
+    .size()
+    .unstack()["public"]
+    .tolist()
+)
 
+compteur = 0
+for ips_moyen, effectif in zip(ips_moyens_publics, effectifs_public):
+    plt.annotate(
+        f"n={effectif}",
+        (compteur, ips_moyen + ECART_RECTANGLE_EFFECTIF),
+        fontsize=FONTSIZE_EFFECTIFS,
+        color=COLOR_EFFECTIFS,
+    )
+    compteur += 1
+
+############################################################
+# Ajouter les effectifs dans le graphique (prive)
+############################################################
+ips_moyens_prives = tableau["privé sous contrat"].tolist()
+effectifs_prives = (
+    lycees.groupby(["tranche", "secteur"], observed=False)
+    .size()
+    .unstack()["privé sous contrat"]
+    .tolist()
+)
+
+compteur = 0
+for ips_moyen, effectif in zip(ips_moyens_prives, effectifs_prives):
+    plt.annotate(
+        f"n={effectif}",
+        (compteur - DECALAGE_EFFECTIFS_PRIVES, ips_moyen + ECART_RECTANGLE_EFFECTIF),
+        fontsize=FONTSIZE_EFFECTIFS,
+        color=COLOR_EFFECTIFS,
+    )
+    compteur += 1
+
+
+plt.xlabel("Tranche d'IPS")
+plt.ylabel("Taux de mentions moyen, en %")
+plt.title("Taux de mentions moyen par tranche d'IPS")
 plt.xticks(rotation=0)
-plt.savefig("figures/mentions_par_tranche_ips.png", bbox_inches="tight")
-
+plt.savefig("figures/tranches-ips.png")
 plt.show()
