@@ -95,6 +95,7 @@ Les statistiques calculées pour chaque secteur sont :
 - IPS moyen
 - valeur ajoutée moyenne
 
+
 ### Effectifs par tranche d'IPS et par secteur
 | tranche      |   privé sous contrat |   public |
 |:-------------|---------------------:|---------:|
@@ -112,8 +113,17 @@ Les statistiques calculées pour chaque secteur sont :
 | 125 à 140    |                 75.1 |     75   |
 | plus de 140  |                 83.3 |     80.5 |
 
+### Taux de mentions moyen, IPS moyen et Valeur ajoutée moyenne par secteur
+
+| secteur            |   nb_lycees |   taux_mentions_moyen |   ips_moyen |   va_moyenne |
+|:-------------------|------------:|----------------------:|------------:|-------------:|
+| privé sous contrat |         102 |                  71.8 |       128.7 |         -1.4 |
+| public             |         175 |                  60.6 |       114.1 |         -2.2 |
+
+
 Le secteur privé sous contrat présente un IPS moyen plus élevé que le secteur public et obtient également un taux de mentions moyen supérieur.
 
+La valeur ajoutée moyenne est négative dans les deux secteurs (-1.4 et -2.2 points)
 
 ## Figure 1 : Corrélation entre IPS et taux de mentions
 
@@ -130,6 +140,7 @@ Les lycées privés sous contrat sont davantage concentrés dans les valeurs él
 ## Figure 2 : Taux de mentions moyen par tranche d'IPS
 
 ![Tranches IPS](figures/tranches-ips.png)
+
 
 ### Analyse
 
